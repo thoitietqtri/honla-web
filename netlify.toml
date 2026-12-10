@@ -1,0 +1,10 @@
+# Site chỉ chứa giao diện. Bản tin và danh mục bản tin nằm ở repo honla-data
+# (GitHub Pages), nên đăng bản tin hằng ngày KHÔNG kích hoạt deploy Netlify.
+[build]
+  command = "npm install && npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
