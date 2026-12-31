@@ -18,6 +18,15 @@ main.khung { padding-top: 20px; display: flex; flex-direction: column; gap: 20px
 .ten-app { padding-bottom: 12px; }
 .ten-app div { font-size: 13px; color: #b9cbe0; }
 .ten-app h1 { font-size: 22px; line-height: 1.25; margin-top: 2px; }
+.ten-app { flex: 1 1 0; min-width: 0; }
+.cai { align-self: center; min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 600; color: #fff; background: none; border: 1px solid #8fa9c6; border-radius: 8px; }
+.cai:hover { background: var(--navy2); }
+.hop { border: 0; border-radius: 12px; padding: 20px; max-width: 420px; width: calc(100% - 32px); color: var(--chu); }
+.hop::backdrop { background: rgb(11 31 58 / 60%); }
+.hop h2 { font-size: 19px; }
+.hop ol { margin: 12px 0; padding-left: 22px; }
+.hop li { margin-bottom: 8px; }
+.hop .btn { margin-top: 14px; }
 nav { display: flex; gap: 4px; }
 nav a { display: flex; align-items: center; min-height: 46px; padding: 0 18px; font-weight: 600; color: #fff; text-decoration: none; border-radius: 8px 8px 0 0; }
 nav a:hover { background: var(--navy2); }
@@ -126,7 +135,9 @@ footer { font-size: 13px; color: var(--mo); padding: 4px 2px 20px; }
   .khung { padding-left: 14px; padding-right: 14px; }
   main.khung { padding-top: 14px; gap: 14px; }
   .card { padding: 16px 14px; }
-  .ten-app h1 { font-size: 19px; }
+  .ten-app h1 { font-size: 18px; }
+  .dau-trang .khung { column-gap: 12px; }
+  .cai { width: 84px; padding: 4px 6px; font-size: 13px; line-height: 1.3; }
   nav { width: 100%; }
   nav a { flex: 1; justify-content: center; padding: 0 8px; }
   .cb-o { padding: 8px 14px; }

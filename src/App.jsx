@@ -7,6 +7,7 @@ import BulletinList from './components/BulletinList.jsx'
 import BulletinViewer from './components/BulletinViewer.jsx'
 import StationPanel, { NowStrip } from './components/StationPanel.jsx'
 import ForecastPanel from './components/ForecastPanel.jsx'
+import InstallButton from './components/InstallButton.jsx'
 
 const TABS = [['du-bao', 'Dự báo'], ['thuc-do', 'Thực đo'], ['ban-tin', 'Bản tin']]
 
@@ -82,6 +83,7 @@ export default function App() {
             <div>Đài Khí tượng Thủy văn tỉnh Quảng Trị</div>
             <h1>Thời tiết, hải văn Nhiệt điện Quảng Trạch</h1>
           </div>
+          <InstallButton />
           <nav aria-label="Chức năng">
             {TABS.map(([k, ten]) => (
               <a key={k} href={`#/${k}`} aria-current={r.tab === k ? 'page' : undefined}>{ten}</a>
