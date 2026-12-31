@@ -31,6 +31,20 @@ export async function loadBulletinData(item) {
 const num = (v) => (v === null || v === undefined || v === '' || isNaN(+v) ? null : +v)
 const chia = (v, k) => (num(v) == null ? null : num(v) / k)
 
+// Máy đo sóng, mực nước bằng ra đa: tàu thuyền đỗ hoặc đi qua dưới tia quét làm sóng lớn nhất vọt lên
+// trong khi sóng có nghĩa vẫn nhỏ. Khi biển động thật thì cả hai cùng tăng nên không bị lọc.
+const tauChe = (r) => r.hs != null && r.hmax != null && r.hmax - r.hs > 1 && r.hmax > 5 * r.hs
+
+// Bỏ sóng ở lần đo bị che và mực nước trong vòng 10 phút quanh đó. Trả về các mốc giờ đã bỏ.
+function locTauChe(series) {
+  const moc = series.filter(tauChe).map((r) => r.time)
+  for (const r of series) {
+    if (moc.includes(r.time)) r.hs = r.hmax = null
+    if (moc.some((t) => Math.abs(t - r.time) <= 600e3)) r.level = null
+  }
+  return moc
+}
+
 export function normalizeStation(j) {
   const series = (j?.rows || [])
     .filter((r) => num(r.t))
@@ -40,13 +54,14 @@ export function normalizeStation(j) {
     }))
     .sort((a, b) => a.time - b.time)
   if (!series.length) return null
+  const daLoc = locTauChe(series)
   const time = series.at(-1).time
   // Sóng đo 30 phút một lần nên lấy giá trị mới nhất của từng yếu tố, không quá 3 giờ so với mốc cuối.
   const last = {}
   for (const k of ['windMs', 'windDir', 'gustMs', 'level', 'hs', 'hmax', 'cur', 'curDir', 'vis']) {
     last[k] = series.findLast((r) => r[k] != null && time - r.time <= 3 * 3600e3)?.[k] ?? null
   }
-  return { time, last, series }
+  return { time, last, series, daLoc }
 }
 
 export async function loadStation() {
