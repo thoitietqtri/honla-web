@@ -7,7 +7,7 @@ export const DATA_BASE = (import.meta.env.VITE_DATA_BASE ||
 // dự báo xã, phường (function đó giữ tài khoản kttvtudong.com, web này không cần).
 // Đặt VITE_STATION_API=0 để tắt.
 const TRAM = import.meta.env.VITE_STATION_API ||
-  'https://dubao-thoitiet-phuongxa-quangtri.netlify.app/.netlify/functions/kttvtudong'
+  'https://quangtri-dubaothoitiet.netlify.app/.netlify/functions/kttvtudong'
 export const STATION_API = TRAM === '0' ? '' : TRAM
 
 // Dự báo mô hình Open-Meteo. Đặt VITE_OPEN_METEO=0 để tắt hẳn phần này.

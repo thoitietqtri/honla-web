@@ -40,18 +40,21 @@ const huongTB = (a) => {
 
 export async function loadModel() {
   const chung = { timezone: 'Asia/Ho_Chi_Minh', past_days: 1, forecast_days: 12 }
-  const [tt, bien] = await Promise.allSettled([
+  const song = { latitude: DIEM_BIEN.lat, longitude: DIEM_BIEN.lon, ...chung, hourly: 'wave_height,wave_direction' }
+  const [tt, bien, bien2] = await Promise.allSettled([
     lay(FORECAST_API, { latitude: DIEM_NHA_MAY.lat, longitude: DIEM_NHA_MAY.lon, ...chung, models: 'ecmwf_ifs',
       wind_speed_unit: 'ms', hourly: 'precipitation,wind_speed_10m,wind_direction_10m' }),
-    lay(MARINE_API, { latitude: DIEM_BIEN.lat, longitude: DIEM_BIEN.lon, ...chung,
-      hourly: 'wave_height,wave_direction' }),
+    lay(MARINE_API, song),
+    // Mô hình sóng mặc định không đủ 10 ngày: các ngày cuối lấy từ ECMWF WAM.
+    lay(MARINE_API, { ...song, models: 'ecmwf_wam025' }),
   ])
-  if (tt.status === 'rejected' && bien.status === 'rejected') throw new Error('Không tải được Open-Meteo')
+  if ([tt, bien, bien2].every((r) => r.status === 'rejected')) throw new Error('Không tải được Open-Meteo')
   const a = tt.status === 'fulfilled' ? gomNgay(tt.value, ['precipitation', 'wind_speed_10m', 'wind_direction_10m']) : {}
   const b = bien.status === 'fulfilled' ? gomNgay(bien.value, ['wave_height', 'wave_direction']) : {}
+  const b2 = bien2.status === 'fulfilled' ? gomNgay(bien2.value, ['wave_height', 'wave_direction']) : {}
   const kq = {}
-  for (const d of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    const x = a[d] || {}, y = b[d] || {}
+  for (const d of new Set([...Object.keys(a), ...Object.keys(b), ...Object.keys(b2)])) {
+    const x = a[d] || {}, y = du(b[d]?.wave_height) ? b[d] : b2[d] || {}
     kq[d] = {
       mua: du(x.precipitation) ? x.precipitation.reduce((s, v) => s + v, 0) : null,
       gio: du(x.wind_speed_10m) ? Math.max(...x.wind_speed_10m) : null,
