@@ -1,96 +1,46 @@
-import React, { useEffect, useRef, useState } from 'react'
-import * as pdfjs from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import React, { Suspense, lazy, useState } from 'react'
 import { fileUrl, fmtTime, isActiveWarning } from '../api.js'
 
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
+const PdfView = lazy(() => import('./PdfView.jsx'))
 
-export default function BulletinViewer({ item, loading }) {
-  const box = useRef(null)
-  const [state, setState] = useState('idle') // idle | loading | ok | error
-  const [width, setWidth] = useState(0)
-  const pdfUrl = fileUrl(item?.pdf)
-
-  // Theo dõi bề rộng khung để vẽ lại PDF vừa màn hình (điện thoại / máy tính).
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    let t
-    const ro = new ResizeObserver(([e]) => {
-      clearTimeout(t)
-      t = setTimeout(() => setWidth(Math.floor(e.contentRect.width)), 150)
-    })
-    ro.observe(el)
-    return () => { ro.disconnect(); clearTimeout(t) }
-  }, [])
-
-  useEffect(() => {
-    const el = box.current
-    if (!el || !pdfUrl || !width) return
-    let cancelled = false
-    let doc
-    setState('loading')
-    el.innerHTML = ''
-    ;(async () => {
-      try {
-        doc = await pdfjs.getDocument({ url: pdfUrl }).promise
-        const dpr = Math.min(window.devicePixelRatio || 1, 2)
-        for (let i = 1; i <= doc.numPages && !cancelled; i++) {
-          const page = await doc.getPage(i)
-          const base = page.getViewport({ scale: 1 })
-          const vp = page.getViewport({ scale: (width / base.width) * dpr })
-          const canvas = document.createElement('canvas')
-          canvas.width = vp.width
-          canvas.height = vp.height
-          canvas.style.width = '100%'
-          canvas.className = 'pdf-page'
-          if (cancelled) break
-          el.appendChild(canvas)
-          await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise
-        }
-        if (!cancelled) setState('ok')
-      } catch (e) {
-        if (!cancelled) setState('error')
-      }
-    })()
-    return () => { cancelled = true; doc?.destroy() }
-  }, [pdfUrl, width])
-
-  const warn = item?.loai === 'canhbao'
-  // Luôn giữ cùng một khung pdf-box để ResizeObserver không bị mất phần tử theo dõi.
+export default function BulletinViewer({ item, data, loading, onForecast }) {
+  const [mo, setMo] = useState(null) // id bản tin đang mở bản PDF
+  if (!item) return <section className="card xem"><p className="mo">{loading ? 'Đang tải…' : 'Chưa có bản tin nào được đăng.'}</p></section>
+  const nh = item.loai === 'canhbao'
+  const loiVan = data?.loi_van || []
+  const xemPdf = !loiVan.length || mo === item.id
   return (
-    <div className="card viewer">
-      {!item && (
-        <div className="muted pad">{loading ? 'Đang tải…' : 'Chưa có bản tin nào được đăng.'}</div>
-      )}
-      {item && (
-      <div className={`vh ${warn ? 'vh-warn' : ''}`}>
+    <section className="card xem">
+      <div className="xem-h">
         <div>
-          <div className="vh-kind">
-            {warn ? 'BẢN TIN CẢNH BÁO' : 'BẢN TIN DỰ BÁO ĐỊNH KỲ'}
-            {isActiveWarning(item) && <span className="live-tag">ĐANG HIỆU LỰC</span>}
+          <div className="mo">
+            {item.so ? `Số ${item.so}, phát` : 'Phát'} lúc {fmtTime(item.phat_hanh)}
+            {nh && item.hieu_luc_den && `. ${isActiveWarning(item) ? 'Hiệu lực đến' : 'Đã hết hiệu lực lúc'} ${fmtTime(item.hieu_luc_den)}`}
           </div>
           <h2>{item.tieu_de}</h2>
-          <div className="vh-meta">
-            Phát hành {fmtTime(item.phat_hanh)}
-            {item.so ? ` · Số ${item.so}` : ''}
-            {warn && item.hieu_luc_den ? ` · Hiệu lực đến ${fmtTime(item.hieu_luc_den)}` : ''}
-          </div>
-          {item.tom_tat && <p className="vh-sum">{item.tom_tat}</p>}
         </div>
-        <div className="vh-btns">
-          <a className="btn" href={pdfUrl} target="_blank" rel="noopener">Mở PDF</a>
-          {item.docx && (
-            <a className="btn ghost" href={fileUrl(item.docx)} download>Tải Word</a>
-          )}
+        <div className="nut">
+          <a className="btn" href={fileUrl(item.pdf)} target="_blank" rel="noopener">Mở file PDF</a>
+          {data?.ba_ngay?.length > 0 && <button type="button" className="btn phu-btn" onClick={() => onForecast(item.id)}>Xem bảng số</button>}
         </div>
       </div>
+      {item.tom_tat && <p className="tom-tat">{item.tom_tat}</p>}
+      {loiVan.length > 0 && (
+        <article>
+          {loiVan.map((d, i) => (
+            <React.Fragment key={i}>
+              <h3>{d.h}</h3>
+              {d.t.map((p, j) => <p key={j}>{p}</p>)}
+            </React.Fragment>
+          ))}
+        </article>
       )}
-      {item && state === 'loading' && <div className="muted pad">Đang hiển thị bản tin…</div>}
-      {item && state === 'error' && (
-        <div className="msg err">Không hiển thị được file. Bấm “Mở PDF” để xem trực tiếp.</div>
+      {loiVan.length > 0 && (
+        <button type="button" className="btn phu-btn mo-pdf" aria-expanded={xemPdf} onClick={() => setMo(xemPdf ? null : item.id)}>
+          {xemPdf ? 'Ẩn bản PDF' : 'Xem bản PDF đầy đủ ngay tại đây'}
+        </button>
       )}
-      <div ref={box} className="pdf-box" />
-    </div>
+      {xemPdf && item.pdf && <Suspense fallback={<p className="mo">Đang mở bản PDF…</p>}><PdfView url={fileUrl(item.pdf)} /></Suspense>}
+    </section>
   )
 }

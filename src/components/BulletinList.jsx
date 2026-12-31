@@ -1,63 +1,48 @@
 import React, { useMemo, useState } from 'react'
 import { fmtTime, isActiveWarning } from '../api.js'
 
-const TABS = [
-  ['all', 'Tất cả'],
-  ['dinhky', 'Định kỳ 16h30'],
-  ['canhbao', 'Cảnh báo'],
-]
+const LOC = [['all', 'Tất cả'], ['dinhky', 'Định kỳ'], ['canhbao', 'Nguy hiểm']]
 
 export default function BulletinList({ items, loading, selectedId, onSelect }) {
-  const [tab, setTab] = useState('all')
-  const months = useMemo(
-    () => [...new Set(items.map((b) => (b.phat_hanh || '').slice(0, 7)).filter(Boolean))],
-    [items]
-  )
+  const [loc, setLoc] = useState('all')
   const [month, setMonth] = useState('')
-  const m = month || months[0] || ''
-  const shown = items.filter(
-    (b) => (tab === 'all' || b.loai === tab) && (!m || (b.phat_hanh || '').startsWith(m))
-  )
+  const months = useMemo(() => [...new Set(items.map((b) => (b.phat_hanh || '').slice(0, 7)).filter(Boolean))], [items])
+  const m = months.includes(month) ? month : months[0] || ''
+  const shown = items.filter((b) => (loc === 'all' || b.loai === loc) && (b.phat_hanh || '').startsWith(m))
 
   return (
-    <div className="card">
+    <section className="card ds">
       <div className="card-h">
-        <h2>Kho bản tin</h2>
+        <h2>Bản tin</h2>
         {months.length > 0 && (
           <select value={m} onChange={(e) => setMonth(e.target.value)} aria-label="Chọn tháng">
-            {months.map((x) => (
-              <option key={x} value={x}>
-                Tháng {x.slice(5)}/{x.slice(0, 4)}
-              </option>
-            ))}
+            {months.map((x) => <option key={x} value={x}>Tháng {x.slice(5)}/{x.slice(0, 4)}</option>)}
           </select>
         )}
       </div>
-      <div className="tabs" role="tablist">
-        {TABS.map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-            {label}
-          </button>
+      <div className="loc">
+        {LOC.map(([k, ten]) => (
+          <button key={k} type="button" aria-pressed={loc === k} onClick={() => setLoc(k)}>{ten}</button>
         ))}
       </div>
-      {loading && <div className="muted pad">Đang tải danh mục…</div>}
-      {!loading && shown.length === 0 && <div className="muted pad">Chưa có bản tin.</div>}
-      <ul className="blist">
-        {shown.map((b) => (
-          <li key={b.id}>
-            <button className={b.id === selectedId ? 'sel' : ''} onClick={() => onSelect(b.id)}>
-              <span className={`dot ${b.loai}${isActiveWarning(b) ? ' live' : ''}`} />
-              <span className="bl-main">
-                <span className="bl-title">{b.loai === 'canhbao' ? b.hien_tuong || b.tieu_de : b.tieu_de}</span>
-                <span className="bl-meta">
-                  {fmtTime(b.phat_hanh)}
-                  {b.so ? ` · Số ${b.so}` : ''}
+      {loading && <p className="mo">Đang tải danh mục…</p>}
+      {!loading && !shown.length && <p className="mo">{items.length ? 'Tháng này không có bản tin loại này.' : 'Chưa có bản tin.'}</p>}
+      <ul>
+        {shown.map((b) => {
+          const nh = b.loai === 'canhbao', con = isActiveWarning(b)
+          return (
+            <li key={b.id}>
+              <button type="button" aria-pressed={b.id === selectedId} onClick={() => onSelect(b.id)}>
+                <span className={nh ? (con ? 'nhan nh' : 'nhan het') : 'nhan'}>
+                  {nh ? (con ? 'Nguy hiểm, còn hiệu lực' : 'Nguy hiểm, đã hết hiệu lực') : 'Định kỳ'}
                 </span>
-              </span>
-            </button>
-          </li>
-        ))}
+                <span className="luc">{fmtTime(b.phat_hanh)}</span>
+                <span className="ten">{b.tieu_de}</span>
+              </button>
+            </li>
+          )
+        })}
       </ul>
-    </div>
+    </section>
   )
 }
