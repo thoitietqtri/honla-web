@@ -76,6 +76,11 @@ export default function StationPanel({ st, err, tai, obs, item }) {
             <Chart ten="Vận tốc dòng chảy (m/s)" series={st.series} ds={[['cur', 'Thực đo']]} k={2} tu0 />
           </div>
         )}
+        {st?.daLoc.length > 0 && (
+          <p className="ghi-chu">
+            Đã ẩn số liệu sóng, mực nước lúc {st.daLoc.map(fmtShort).join(', ')} vì nghi tàu thuyền che máy đo ra đa.
+          </p>
+        )}
       </section>
 
       {st && (
